@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام الصندوق والعهد</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Cairo',sans-serif;background:#080d1a;color:#e2e8f0;min-height:100vh;direction:rtl}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:#3b5bdb55;border-radius:3px}
+select option{background:#0f1729}
+input,select,textarea,button{font-family:'Cairo',sans-serif}
+
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#0d1f3c 0%,#080d1a 70%)}
+.login-box{background:rgba(255,255,255,.03);border:1px solid rgba(99,133,255,.25);border-radius:20px;padding:48px 40px;width:100%;max-width:420px}
+.login-logo{width:60px;height:60px;border-radius:18px;background:linear-gradient(135deg,#3b82f6,#6366f1);display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 20px;box-shadow:0 8px 24px rgba(99,102,241,.4)}
+.login-title{text-align:center;font-size:26px;font-weight:900;background:linear-gradient(90deg,#93c5fd,#a5b4fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px}
+.login-sub{text-align:center;color:#475569;font-size:13px;margin-bottom:32px}
+
+.header{background:linear-gradient(135deg,#0d1428,#0a1020);border-bottom:1px solid rgba(99,133,255,.15);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.header-logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#3b82f6,#6366f1);display:flex;align-items:center;justify-content:center;font-size:18px}
+.header-title{font-size:18px;font-weight:800;background:linear-gradient(90deg,#93c5fd,#a5b4fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.live-dot{width:8px;height:8px;border-radius:50%;background:#10b981;display:inline-block;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}
+
+.nav{display:flex;gap:4px;padding:0 24px;background:#0a1020;border-bottom:1px solid rgba(99,133,255,.1);overflow-x:auto}
+.nav-btn{border:none;background:none;color:#64748b;padding:12px 16px;font-size:13px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:all .2s}
+.nav-btn.active{color:#93c5fd;border-bottom-color:#3b82f6}
+.nav-btn:hover{color:#94a3b8}
+
+.btn{border:none;border-radius:10px;padding:9px 18px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:7px;font-size:13px;transition:all .2s}
+.btn:hover{opacity:.88}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:linear-gradient(135deg,#3b82f6,#6366f1);color:#fff;box-shadow:0 4px 15px rgba(99,102,241,.35)}
+.btn-success{background:linear-gradient(135deg,#10b981,#059669);color:#fff}
+.btn-danger{background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);color:#ef4444}
+.btn-warn{background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff}
+.btn-purple{background:linear-gradient(135deg,#8b5cf6,#7c3aed);color:#fff}
+.btn-blue{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff}
+.btn-ghost{background:rgba(255,255,255,.07);color:#94a3b8}
+.btn-red{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff}
+.btn-sm{padding:5px 10px;font-size:12px;border-radius:7px}
+
+.container{max-width:1100px;margin:0 auto;padding:24px 24px 60px}
+.page{display:none}.page.active{display:block}
+
+.stats-grid{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:24px}
+.stat-card{background:linear-gradient(135deg,rgba(255,255,255,.04),rgba(255,255,255,.01));border-radius:14px;padding:18px 22px;flex:1;min-width:150px;display:flex;justify-content:space-between;align-items:flex-start}
+.stat-val{font-size:24px;font-weight:800;color:#e2e8f0}
+.stat-lbl{font-size:12px;color:#64748b;margin-bottom:5px}
+.stat-icon{border-radius:10px;padding:9px;font-size:18px}
+
+.table-wrap{background:rgba(255,255,255,.02);border:1px solid rgba(99,133,255,.12);border-radius:14px;overflow:hidden}
+.table-head{padding:12px 20px;border-bottom:1px solid rgba(255,255,255,.06);color:#475569;font-size:12px;font-weight:700;display:grid;gap:10px}
+.table-row{padding:12px 20px;border-bottom:1px solid rgba(255,255,255,.04);display:grid;gap:10px;align-items:center;transition:background .2s}
+.table-row:last-child{border-bottom:none}
+.table-row:hover{background:rgba(255,255,255,.025)}
+.clickable{cursor:pointer}
+.empty{padding:40px;text-align:center;color:#475569;font-size:14px}
+
+.badge{border-radius:20px;padding:3px 11px;font-size:11px;font-weight:600;white-space:nowrap}
+
+.form-group{margin-bottom:15px}
+.form-label{color:#94a3b8;font-size:13px;display:block;margin-bottom:5px}
+.form-req{color:#ef4444;margin-right:3px}
+.form-control{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(99,133,255,.2);border-radius:8px;padding:9px 13px;color:#e2e8f0;font-size:14px;outline:none;transition:border-color .2s}
+.form-control:focus{border-color:rgba(99,133,255,.5)}
+.form-row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.form-grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+.overlay{position:fixed;inset:0;background:rgba(10,14,26,.82);backdrop-filter:blur(4px);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:#0f1729;border:1px solid rgba(99,133,255,.25);border-radius:16px;width:100%;max-width:540px;max-height:92vh;overflow-y:auto;padding:28px}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.modal-title{color:#e2e8f0;font-size:18px;font-weight:700}
+
+.notif{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);color:#fff;padding:11px 26px;border-radius:12px;font-size:13px;font-weight:700;z-index:300;box-shadow:0 8px 30px rgba(0,0,0,.4);animation:fadeUp .3s ease;pointer-events:none;white-space:nowrap}
+@keyframes fadeUp{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+
+.timeline{display:flex;align-items:center;overflow-x:auto;padding-bottom:4px}
+.tl-step{display:flex;flex-direction:column;align-items:center;gap:3px}
+.tl-circle{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.tl-label{font-size:9px;white-space:nowrap}
+.tl-line{width:36px;height:2px;margin:0 2px 16px}
+
+.adv-card{background:rgba(255,255,255,.02);border:1px solid rgba(99,133,255,.12);border-radius:12px;padding:18px 22px;margin-bottom:12px}
+.progress-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);margin-top:8px;overflow:hidden}
+.progress-fill{height:100%;border-radius:3px;transition:width .5s}
+
+.pin-input{letter-spacing:8px;text-align:center;font-size:22px;font-weight:800}
+.serial-badge{background:linear-gradient(135deg,rgba(99,133,255,.15),rgba(99,133,255,.05));border:1px solid rgba(99,133,255,.3);border-radius:8px;padding:5px 12px;color:#93c5fd;font-size:12px;font-weight:700;display:inline-block}
+
+.loading{display:flex;align-items:center;justify-content:center;padding:50px;gap:10px;color:#475569}
+.spinner{width:22px;height:22px;border:3px solid rgba(99,133,255,.2);border-top-color:#6366f1;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.detail-wrap{background:rgba(255,255,255,.02);border:1px solid rgba(99,133,255,.15);border-radius:16px;padding:28px;margin-top:20px}
+
+/* PERMISSIONS GRID */
+.perm-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.perm-item{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.03);border-radius:8px;padding:10px 14px;border:1px solid rgba(255,255,255,.06)}
+.perm-label{color:#94a3b8;font-size:13px}
+.toggle{position:relative;display:inline-block;width:42px;height:22px}
+.toggle input{opacity:0;width:0;height:0}
+.slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,.1);border-radius:22px;transition:.3s}
+.slider:before{position:absolute;content:"";height:16px;width:16px;right:3px;bottom:3px;background:#fff;border-radius:50%;transition:.3s}
+input:checked+.slider{background:#3b82f6}
+input:checked+.slider:before{transform:translateX(-20px)}
+
+/* PROFILE */
+.profile-card{background:rgba(255,255,255,.02);border:1px solid rgba(99,133,255,.15);border-radius:16px;padding:28px;margin-bottom:20px}
+
+@media(max-width:650px){
+  .form-grid2{grid-template-columns:1fr}
+  .stats-grid{flex-direction:column}
+  .perm-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage" class="login-wrap">
+  <div class="login-box">
+    <div class="login-logo">💰</div>
+    <div class="login-title">نظام الصندوق والعهد</div>
+    <div class="login-sub">أدخل بياناتك للدخول</div>
+    <div class="form-group">
+      <label class="form-label">اسم المستخدم</label>
+      <input class="form-control" id="loginUser" placeholder="username" autocomplete="username" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">الرقم السري</label>
+      <input class="form-control" id="loginPass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()" autocomplete="current-password" />
+    </div>
+    <div id="loginErr" style="color:#ef4444;font-size:13px;margin-bottom:12px;display:none;background:rgba(239,68,68,.1);padding:8px 12px;border-radius:8px;border:1px solid rgba(239,68,68,.2)"></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:13px;font-size:15px" id="loginBtn" onclick="doLogin()">🔓 دخول</button>
+    <div style="margin-top:20px;padding:14px;background:rgba(255,255,255,.03);border-radius:10px;font-size:12px;color:#475569;line-height:2">
+      <div style="color:#64748b;font-weight:700;margin-bottom:6px">حسابات تجريبية:</div>
+      <div>👔 مدير &nbsp;&nbsp;: <b style="color:#f59e0b">admin</b> / 1234</div>
+      <div>📊 محاسب: <b style="color:#10b981">accountant</b> / 1234</div>
+      <div>👤 موظف &nbsp;: <b style="color:#3b82f6">employee</b> / 1234</div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="mainApp" style="display:none">
+  <div class="header">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div id="backBtn" style="display:none">
+        <button class="btn btn-ghost btn-sm" onclick="goBack()">→ رجوع</button>
+      </div>
+      <div class="header-logo">💰</div>
+      <div>
+        <div class="header-title">نظام الصندوق والعهد</div>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:1px">
+          <span class="live-dot"></span>
+          <span style="font-size:11px;color:#475569">متصل بـ Supabase</span>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span id="userNameBadge" style="color:#94a3b8;font-size:13px;font-weight:600"></span>
+      <span id="roleBadge" class="badge"></span>
+      <button class="btn btn-ghost btn-sm" onclick="showPage('profile')" title="الإعدادات">⚙️</button>
+      <button class="btn btn-ghost btn-sm" onclick="doLogout()">خروج</button>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn active" onclick="showPage('dashboard')">📊 الرئيسية</button>
+    <button class="nav-btn" onclick="showPage('documents')">📄 المستندات</button>
+    <button class="nav-btn" onclick="showPage('statements')">🗂 الكشوفات</button>
+    <button class="nav-btn" onclick="showPage('advances')">💼 العهد</button>
+    <button class="nav-btn" id="usersNavBtn" onclick="showPage('users')" style="display:none">👥 المستخدمون</button>
+  </div>
+
+  <div class="container">
+
+    <!-- DASHBOARD -->
+    <div id="dashPage" class="page active">
+      <div class="stats-grid" id="dashStats"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div>
+          <div style="color:#94a3b8;font-size:13px;font-weight:700;margin-bottom:12px">📋 آخر المستندات</div>
+          <div id="recentDocs"></div>
+        </div>
+        <div>
+          <div style="color:#94a3b8;font-size:13px;font-weight:700;margin-bottom:12px">💼 العهد المفتوحة</div>
+          <div id="openAdvances"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DOCUMENTS -->
+    <div id="documentsPage" class="page">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <select class="form-control" id="docStatusFilter" onchange="renderDocs()" style="width:auto;padding:7px 12px;font-size:12px">
+            <option value="all">كل الحالات</option>
+            <option value="draft">مسودة</option>
+            <option value="pending_approval">انتظار الموافقة</option>
+            <option value="approved">معتمد</option>
+            <option value="disbursed">تم الصرف</option>
+            <option value="settled">مسوّى</option>
+            <option value="rejected">مرفوض</option>
+          </select>
+          <select class="form-control" id="docTypeFilter" onchange="renderDocs()" style="width:auto;padding:7px 12px;font-size:12px">
+            <option value="all">كل الأنواع</option>
+            <option value="CASH_REQUEST">طلب صرف نقدي</option>
+            <option value="ADVANCE">عهدة</option>
+            <option value="ADVANCE_SETTLEMENT">تسوية عهدة</option>
+            <option value="EXPENSE_VOUCHER">سند صرف</option>
+            <option value="RECEIPT_VOUCHER">سند قبض</option>
+            <option value="PETTY_CASH">مصروفات صندوق</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" id="newDocBtn" onclick="openDocModal()">+ مستند جديد</button>
+      </div>
+      <div class="table-wrap">
+        <div class="table-head" style="grid-template-columns:100px 1fr 120px 100px 120px 120px">
+          <span>الرقم</span><span>الموضوع</span><span>النوع</span><span>المبلغ</span><span>الحالة</span><span>إجراءات</span>
+        </div>
+        <div id="docsBody"></div>
+      </div>
+    </div>
+
+    <!-- STATEMENTS -->
+    <div id="statementsPage" class="page">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px">
+        <div style="color:#e2e8f0;font-size:16px;font-weight:700">🗂 الكشوفات المرقمة</div>
+        <button class="btn btn-primary" id="newStmBtn" onclick="openStmModal()">+ كشف جديد</button>
+      </div>
+      <div class="table-wrap">
+        <div class="table-head" style="grid-template-columns:130px 1fr 120px 100px 110px 100px">
+          <span>الرقم السريال</span><span>الغرض</span><span>الموظف</span><span>المبلغ</span><span>الحالة</span><span>إجراءات</span>
+        </div>
+        <div id="stmBody"></div>
+      </div>
+    </div>
+
+    <!-- ADVANCES -->
+    <div id="advancesPage" class="page">
+      <div style="color:#e2e8f0;font-size:16px;font-weight:700;margin-bottom:18px">💼 عهد الموظفين</div>
+      <div id="advBody"></div>
+    </div>
+
+    <!-- USERS -->
+    <div id="usersPage" class="page">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+        <div style="color:#e2e8f0;font-size:16px;font-weight:700">👥 إدارة المستخدمين</div>
+        <button class="btn btn-primary" onclick="openUserModal()">+ مستخدم جديد</button>
+      </div>
+      <div class="table-wrap">
+        <div class="table-head" style="grid-template-columns:1fr 120px 120px 120px">
+          <span>الاسم / اسم المستخدم</span><span>الدور</span><span>الصلاحيات</span><span>إجراءات</span>
+        </div>
+        <div id="usersBody"></div>
+      </div>
+    </div>
+
+    <!-- PROFILE -->
+    <div id="profilePage" class="page">
+      <div style="color:#e2e8f0;font-size:16px;font-weight:700;margin-bottom:18px">⚙️ إعدادات الحساب</div>
+      <div class="profile-card">
+        <div style="font-size:15px;font-weight:700;color:#93c5fd;margin-bottom:20px">تغيير اسم المستخدم أو الرقم السري</div>
+        <div class="form-grid2">
+          <div class="form-group">
+            <label class="form-label">الاسم الكامل</label>
+            <input class="form-control" id="p_name" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">اسم المستخدم</label>
+            <input class="form-control" id="p_username" placeholder="username" />
+          </div>
+        </div>
+        <div style="color:#94a3b8;font-size:13px;font-weight:700;margin:16px 0 10px">تغيير الرقم السري</div>
+        <div class="form-grid2">
+          <div class="form-group">
+            <label class="form-label">الرقم السري الحالي</label>
+            <input class="form-control" id="p_oldpass" type="password" placeholder="••••••••" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">الرقم السري الجديد</label>
+            <input class="form-control" id="p_newpass" type="password" placeholder="••••••••" />
+          </div>
+        </div>
+        <div id="profileMsg" style="font-size:13px;margin-bottom:12px;display:none;padding:8px 12px;border-radius:8px"></div>
+        <button class="btn btn-primary" onclick="saveProfile()">💾 حفظ التغييرات</button>
+      </div>
+    </div>
+
+    <!-- DETAIL -->
+    <div id="detailPage" class="page">
+      <div id="detailContent"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- DOC MODAL -->
+<div class="overlay" id="docModal" style="display:none" onclick="if(event.target===this)closeDocModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">📄 مستند جديد</div>
+      <button class="btn btn-ghost btn-sm" onclick="closeDocModal()">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">نوع المستند <span class="form-req">*</span></label>
+      <select class="form-control" id="d_type">
+        <option value="CASH_REQUEST">طلب صرف نقدي</option>
+        <option value="ADVANCE">عهدة</option>
+        <option value="ADVANCE_SETTLEMENT">تسوية عهدة</option>
+        <option value="EXPENSE_VOUCHER">سند صرف</option>
+        <option value="RECEIPT_VOUCHER">سند قبض</option>
+        <option value="PETTY_CASH">مصروفات صندوق</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">رقم الكشف</label>
+      <select class="form-control" id="d_statement">
+        <option value="">-- بدون كشف --</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">الموضوع <span class="form-req">*</span></label>
+      <input class="form-control" id="d_title" placeholder="موضوع المستند" />
+    </div>
+    <div class="form-grid2">
+      <div class="form-group">
+        <label class="form-label">المبلغ <span class="form-req">*</span></label>
+        <input class="form-control" id="d_amount" type="number" min="0" placeholder="0" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">التاريخ <span class="form-req">*</span></label>
+        <input class="form-control" id="d_date" type="date" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">ملاحظات</label>
+      <textarea class="form-control" id="d_notes" rows="2" style="resize:vertical"></textarea>
+    </div>
+    <div class="form-row">
+      <button class="btn btn-ghost" onclick="closeDocModal()">إلغاء</button>
+      <button class="btn btn-primary" id="docSaveBtn" onclick="saveDoc()">💾 حفظ كمسودة</button>
+    </div>
+  </div>
+</div>
+
+<!-- STATEMENT MODAL -->
+<div class="overlay" id="stmModal" style="display:none" onclick="if(event.target===this)closeStmModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">🗂 كشف جديد</div>
+      <button class="btn btn-ghost btn-sm" onclick="closeStmModal()">✕</button>
+    </div>
+    <div style="background:rgba(99,133,255,.08);border:1px solid rgba(99,133,255,.2);border-radius:10px;padding:10px 16px;margin-bottom:18px;font-size:13px;color:#93c5fd">
+      🔢 الرقم السريال يُعطى تلقائياً: <strong id="nextSerialPreview"></strong>
+    </div>
+    <div class="form-group">
+      <label class="form-label">الموظف <span class="form-req">*</span></label>
+      <select class="form-control" id="s_employee"></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">الغرض <span class="form-req">*</span></label>
+      <input class="form-control" id="s_purpose" placeholder="غرض الكشف" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">المبلغ <span class="form-req">*</span></label>
+      <input class="form-control" id="s_amount" type="number" min="0" placeholder="0" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">ملاحظات</label>
+      <textarea class="form-control" id="s_notes" rows="2" style="resize:vertical"></textarea>
+    </div>
+    <div class="form-row">
+      <button class="btn btn-ghost" onclick="closeStmModal()">إلغاء</button>
+      <button class="btn btn-primary" id="stmSaveBtn" onclick="saveStm()">💾 حفظ</button>
+    </div>
+  </div>
+</div>
+
+<!-- PIN MODAL -->
+<div class="overlay" id="pinModal" style="display:none">
+  <div class="modal" style="max-width:360px;text-align:center">
+    <div style="font-size:36px;margin-bottom:12px">🔐</div>
+    <div class="modal-title" style="text-align:center;margin-bottom:8px">رقم سري للصرف</div>
+    <div style="color:#64748b;font-size:13px;margin-bottom:24px">أدخل الرقم السري للتأكيد</div>
+    <input class="form-control pin-input" id="pinInput" type="password" maxlength="8" placeholder="••••" />
+    <div id="pinErr" style="color:#ef4444;font-size:12px;margin-top:8px;display:none">⚠ رقم سري غير صحيح</div>
+    <div class="form-row" style="justify-content:center;margin-top:20px">
+      <button class="btn btn-ghost" onclick="closePinModal()">إلغاء</button>
+      <button class="btn btn-primary" onclick="confirmPin()">تأكيد ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- USER MODAL -->
+<div class="overlay" id="userModal" style="display:none" onclick="if(event.target===this)closeUserModal()">
+  <div class="modal" style="max-width:580px">
+    <div class="modal-head">
+      <div class="modal-title" id="userModalTitle">👤 مستخدم جديد</div>
+      <button class="btn btn-ghost btn-sm" onclick="closeUserModal()">✕</button>
+    </div>
+    <div class="form-grid2">
+      <div class="form-group">
+        <label class="form-label">الاسم الكامل <span class="form-req">*</span></label>
+        <input class="form-control" id="u_name" placeholder="الاسم" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">اسم المستخدم <span class="form-req">*</span></label>
+        <input class="form-control" id="u_username" placeholder="username" />
+      </div>
+    </div>
+    <div class="form-grid2">
+      <div class="form-group">
+        <label class="form-label">الرقم السري <span class="form-req">*</span></label>
+        <input class="form-control" id="u_pass" type="password" placeholder="••••••••" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">الدور</label>
+        <select class="form-control" id="u_role" onchange="setRoleDefaults()">
+          <option value="employee">موظف</option>
+          <option value="accountant">محاسب</option>
+          <option value="manager">مدير</option>
+        </select>
+      </div>
+    </div>
+    <div style="color:#94a3b8;font-size:13px;font-weight:700;margin:14px 0 10px">🔐 الصلاحيات</div>
+    <div class="perm-grid">
+      <div class="perm-item"><span class="perm-label">إنشاء مستندات</span><label class="toggle"><input type="checkbox" id="p_create" checked><span class="slider"></span></label></div>
+      <div class="perm-item"><span class="perm-label">اعتماد المستندات</span><label class="toggle"><input type="checkbox" id="p_approve"><span class="slider"></span></label></div>
+      <div class="perm-item"><span class="perm-label">صرف المبالغ</span><label class="toggle"><input type="checkbox" id="p_disburse"><span class="slider"></span></label></div>
+      <div class="perm-item"><span class="perm-label">تسوية العهد</span><label class="toggle"><input type="checkbox" id="p_settle"><span class="slider"></span></label></div>
+      <div class="perm-item"><span class="perm-label">إدارة المستخدمين</span><label class="toggle"><input type="checkbox" id="p_users"><span class="slider"></span></label></div>
+      <div class="perm-item"><span class="perm-label">إنشاء كشوفات</span><label class="toggle"><input type="checkbox" id="p_statements"><span class="slider"></span></label></div>
+    </div>
+    <input type="hidden" id="u_edit_id" value="" />
+    <div class="form-row">
+      <button class="btn btn-ghost" onclick="closeUserModal()">إلغاء</button>
+      <button class="btn btn-primary" id="userSaveBtn" onclick="saveUser()">💾 حفظ</button>
+    </div>
+  </div>
+</div>
+
+<div class="notif" id="notif" style="display:none"></div>
+
+<script>
+const SUPABASE_URL='https://gtwgtbihzidptckohoxk.supabase.co';
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd0d2d0YmloemlkcHRja29ob3hrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAxNjc4MzUsImV4cCI6MjA5NTc0MzgzNX0.Trzkq-wMV7wygHfT0U4r8ONwposK7h8_51-nG70fPZY';
+const {createClient}=supabase;
+const db=createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const DOC_TYPES={CASH_REQUEST:'طلب صرف نقدي',ADVANCE:'عهدة',ADVANCE_SETTLEMENT:'تسوية عهدة',EXPENSE_VOUCHER:'سند صرف',RECEIPT_VOUCHER:'سند قبض',PETTY_CASH:'مصروفات صندوق'};
+const STATUS={draft:{l:'مسودة',c:'#94a3b8'},pending_approval:{l:'انتظار الموافقة',c:'#f59e0b'},approved:{l:'معتمد',c:'#10b981'},rejected:{l:'مرفوض',c:'#ef4444'},disbursed:{l:'تم الصرف',c:'#3b82f6'},settled:{l:'مسوّى',c:'#8b5cf6'}};
+const ROLES={employee:{l:'موظف',c:'#3b82f6'},accountant:{l:'محاسب',c:'#10b981'},manager:{l:'مدير',c:'#f59e0b'}};
+const TL=['draft','pending_approval','approved','disbursed','settled'];
+
+let currentUser=null,docs=[],statements=[],advances=[],users=[];
+let currentPage='dashboard',pinCallback=null,detailStack=[];
+
+// ===== AUTH =====
+async function doLogin(){
+  const uname=document.getElementById('loginUser').value.trim();
+  const pass=document.getElementById('loginPass').value.trim();
+  const btn=document.getElementById('loginBtn'),err=document.getElementById('loginErr');
+  err.style.display='none';
+  if(!uname||!pass){showErr('يرجى إدخال اسم المستخدم والرقم السري');return;}
+  btn.disabled=true;btn.textContent='جارٍ التحقق...';
+  try{
+    const {data,error}=await db.from('users').select('*').eq('username',uname).eq('password',pass).single();
+    if(error||!data){showErr('اسم المستخدم أو الرقم السري غير صحيح');btn.disabled=false;btn.textContent='🔓 دخول';return;}
+    currentUser=data;
+    localStorage.setItem('sandoq_user',JSON.stringify(data));
+    startApp();
+  }catch(e){showErr('خطأ في الاتصال بقاعدة البيانات');btn.disabled=false;btn.textContent='🔓 دخول';}
+}
+function showErr(msg){const err=document.getElementById('loginErr');err.textContent='⚠ '+msg;err.style.display='block';}
+
+function doLogout(){
+  currentUser=null;localStorage.removeItem('sandoq_user');
+  document.getElementById('loginPage').style.display='flex';
+  document.getElementById('mainApp').style.display='none';
+  document.getElementById('loginUser').value='';
+  document.getElementById('loginPass').value='';
+  document.getElementById('loginBtn').disabled=false;
+  document.getElementById('loginBtn').textContent='🔓 دخول';
+}
+
+async function startApp(){
+  document.getElementById('loginPage').style.display='none';
+  document.getElementById('mainApp').style.display='block';
+  document.getElementById('userNameBadge').textContent=currentUser.name;
+  const r=ROLES[currentUser.role]||{l:currentUser.role,c:'#94a3b8'};
+  const rb=document.getElementById('roleBadge');
+  rb.textContent=r.l;rb.style.background=r.c+'22';rb.style.color=r.c;rb.style.border='1px solid '+r.c+'44';
+  if(currentUser.can_manage_users) document.getElementById('usersNavBtn').style.display='block';
+  await loadAll();
+  setupRealtime();
+  showPage('dashboard');
+}
+
+// ===== LOAD =====
+async function loadAll(){
+  const [d,s,a,u]=await Promise.all([
+    db.from('documents').select('*').order('created_at',{ascending:false}),
+    db.from('statements').select('*').order('created_at',{ascending:false}),
+    db.from('advances').select('*').order('created_at',{ascending:false}),
+    db.from('users').select('*').order('name')
+  ]);
+  docs=d.data||[];statements=s.data||[];advances=a.data||[];users=u.data||[];
+}
+
+function setupRealtime(){
+  db.channel('v4-changes')
+    .on('postgres_changes',{event:'*',schema:'public',table:'documents'},async()=>{const{data}=await db.from('documents').select('*').order('created_at',{ascending:false});docs=data||[];refreshCurrent();})
+    .on('postgres_changes',{event:'*',schema:'public',table:'statements'},async()=>{const{data}=await db.from('statements').select('*').order('created_at',{ascending:false});statements=data||[];refreshCurrent();})
+    .on('postgres_changes',{event:'*',schema:'public',table:'advances'},async()=>{const{data}=await db.from('advances').select('*').order('created_at',{ascending:false});advances=data||[];refreshCurrent();})
+    .subscribe();
+}
+function refreshCurrent(){
+  if(currentPage==='dashboard')renderDashboard();
+  else if(currentPage==='documents')renderDocs();
+  else if(currentPage==='statements')renderStm();
+  else if(currentPage==='advances')renderAdv();
+}
+
+// ===== NAV =====
+function showPage(page){
+  currentPage=page;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  const map={dashboard:'dashPage',documents:'documentsPage',statements:'statementsPage',advances:'advancesPage',users:'usersPage',profile:'profilePage',detail:'detailPage'};
+  document.getElementById(map[page]).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>{
+    if((page==='dashboard'&&b.textContent.includes('الرئيسية'))||(page==='documents'&&b.textContent.includes('المستندات'))||(page==='statements'&&b.textContent.includes('الكشوفات'))||(page==='advances'&&b.textContent.includes('العهد'))||(page==='users'&&b.textContent.includes('المستخدمون')))b.classList.add('active');
+  });
+  document.getElementById('backBtn').style.display=page==='detail'?'block':'none';
+  if(page==='dashboard')renderDashboard();
+  else if(page==='documents')renderDocs();
+  else if(page==='statements')renderStm();
+  else if(page==='advances')renderAdv();
+  else if(page==='users')renderUsers();
+  else if(page==='profile')renderProfile();
+}
+function goBack(){showPage(detailStack.pop()||'documents');}
+
+// ===== HELPERS =====
+function badge(status){const s=STATUS[status]||{l:status,c:'#94a3b8'};return`<span class="badge" style="background:${s.c}22;color:${s.c};border:1px solid ${s.c}44">${s.l}</span>`;}
+function fmt(n){return Number(n).toLocaleString('ar-EG');}
+function today(){return new Date().toISOString().slice(0,10);}
+function notify(msg,color='#10b981'){const el=document.getElementById('notif');el.textContent=msg;el.style.background=color+'ee';el.style.display='block';setTimeout(()=>el.style.display='none',3500);}
+function nextDocId(){const nums=docs.map(d=>parseInt(d.id.replace('TXN-',''))||0);return'TXN-'+String((nums.length?Math.max(...nums):0)+1).padStart(3,'0');}
+function nextStmId(){const nums=statements.map(s=>parseInt(s.id.replace('STM-',''))||0);return'STM-'+String((nums.length?Math.max(...nums):0)+1).padStart(3,'0');}
+function nextSerial(){const yr=new Date().getFullYear();const nums=statements.map(s=>{const m=s.serial.match(/KSH-\d{4}-(\d+)/);return m?parseInt(m[1]):0;});return`KSH-${yr}-`+String((nums.length?Math.max(...nums):0)+1).padStart(3,'0');}
+
+function canDo(perm){return currentUser&&currentUser[perm]===true;}
+
+// ===== DASHBOARD =====
+function renderDashboard(){
+  const total=docs.length,pending=docs.filter(d=>d.status==='pending_approval').length;
+  const totalAmt=docs.reduce((s,d)=>s+Number(d.amount),0),openAdv=advances.filter(a=>a.status==='open').length;
+  document.getElementById('dashStats').innerHTML=`
+    <div class="stat-card" style="border:1px solid #3b82f633"><div><div class="stat-lbl">إجمالي المستندات</div><div class="stat-val">${total}</div></div><div class="stat-icon" style="background:#3b82f622;color:#3b82f6">📄</div></div>
+    <div class="stat-card" style="border:1px solid #f59e0b33"><div><div class="stat-lbl">انتظار الموافقة</div><div class="stat-val">${pending}</div></div><div class="stat-icon" style="background:#f59e0b22;color:#f59e0b">⏳</div></div>
+    <div class="stat-card" style="border:1px solid #10b98133"><div><div class="stat-lbl">إجمالي المبالغ</div><div class="stat-val" style="font-size:18px">${fmt(totalAmt)} ج</div></div><div class="stat-icon" style="background:#10b98122;color:#10b981">💵</div></div>
+    <div class="stat-card" style="border:1px solid #8b5cf633"><div><div class="stat-lbl">عهد مفتوحة</div><div class="stat-val">${openAdv}</div></div><div class="stat-icon" style="background:#8b5cf622;color:#8b5cf6">💼</div></div>`;
+  const recent=docs.slice(0,5);
+  document.getElementById('recentDocs').innerHTML=recent.length?recent.map(d=>`<div class="adv-card clickable" onclick="showDocDetail('${d.id}')">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div><div style="color:#e2e8f0;font-size:13px;font-weight:600">${d.title}</div><div style="color:#475569;font-size:11px;margin-top:2px">${d.id} · ${d.requester}</div></div>
+      <div style="text-align:left">${badge(d.status)}<div style="color:#f0abfc;font-size:12px;font-weight:700;margin-top:3px">${fmt(d.amount)} ج</div></div>
+    </div></div>`).join(''):`<div class="empty">لا توجد مستندات</div>`;
+  const openA=advances.filter(a=>a.status==='open');
+  document.getElementById('openAdvances').innerHTML=openA.length?openA.map(a=>{
+    const pct=a.total_amount>0?Math.min(100,Math.round(a.spent_amount/a.total_amount*100)):0;
+    const rem=a.total_amount-a.spent_amount;
+    const color=pct>90?'#ef4444':pct>60?'#f59e0b':'#10b981';
+    return`<div class="adv-card"><div style="display:flex;justify-content:space-between"><span style="color:#e2e8f0;font-size:13px;font-weight:600">${a.employee_name}</span><span style="color:#10b981;font-size:12px">متبقي: ${fmt(rem)} ج</span></div>
+    <div style="color:#475569;font-size:11px;margin-top:2px">إجمالي: ${fmt(a.total_amount)} ج</div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${color}"></div></div></div>`;
+  }).join(''):`<div class="empty">لا توجد عهد مفتوحة</div>`;
+}
+
+// ===== DOCUMENTS =====
+function renderDocs(){
+  const sf=document.getElementById('docStatusFilter').value,tf=document.getElementById('docTypeFilter').value;
+  let filtered=docs.filter(d=>(sf==='all'||d.status===sf)&&(tf==='all'||d.type===tf));
+  if(!canDo('can_approve')&&!canDo('can_disburse')) filtered=filtered.filter(d=>d.requester===currentUser.name);
+  const body=document.getElementById('docsBody');
+  if(!filtered.length){body.innerHTML='<div class="empty">لا توجد مستندات</div>';return;}
+  body.innerHTML=filtered.map(doc=>{
+    let btns=`<button class="btn btn-sm" style="background:rgba(59,130,246,.15);color:#60a5fa" onclick="event.stopPropagation();showDocDetail('${doc.id}')">👁</button>`;
+    if(doc.status==='draft') btns+=`<button class="btn btn-sm btn-warn" onclick="event.stopPropagation();docAction('${doc.id}','submit')" title="إرسال">↑</button>`;
+    if(doc.status==='pending_approval'&&canDo('can_approve')){
+      btns+=`<button class="btn btn-sm btn-success" onclick="event.stopPropagation();docAction('${doc.id}','approve')">✓</button>`;
+      btns+=`<button class="btn btn-sm btn-danger" onclick="event.stopPropagation();docAction('${doc.id}','reject')">✕</button>`;
+    }
+    if(doc.status==='approved'&&canDo('can_disburse')) btns+=`<button class="btn btn-sm btn-blue" onclick="event.stopPropagation();askPin('${doc.id}','disburse')">💵</button>`;
+    if(doc.status==='disbursed'&&canDo('can_settle')) btns+=`<button class="btn btn-sm btn-purple" onclick="event.stopPropagation();docAction('${doc.id}','settle')">✓</button>`;
+    return`<div class="table-row clickable" style="grid-template-columns:100px 1fr 120px 100px 120px 120px" onclick="showDocDetail('${doc.id}')">
+      <span style="color:#60a5fa;font-size:12px;font-weight:700">${doc.id}</span>
+      <div><div style="color:#e2e8f0;font-size:13px;font-weight:600">${doc.title}</div><div style="color:#475569;font-size:11px;margin-top:1px">${doc.requester} · ${doc.date}</div></div>
+      <span style="color:#94a3b8;font-size:11px">${DOC_TYPES[doc.type]||doc.type}</span>
+      <span style="color:#f0abfc;font-weight:700;font-size:13px">${fmt(doc.amount)} ج</span>
+      ${badge(doc.status)}
+      <div style="display:flex;gap:4px;flex-wrap:wrap">${btns}</div>
+    </div>`;
+  }).join('');
+}
+
+async function docAction(id,action){
+  const map={approve:'approved',reject:'rejected',disburse:'disbursed',settle:'settled',submit:'pending_approval',reopen:'draft'};
+  const lbls={approve:'اعتماد',reject:'رفض',disburse:'صرف',settle:'تسوية',submit:'إرسال',reopen:'إعادة فتح'};
+  try{
+    const{error}=await db.from('documents').update({status:map[action]}).eq('id',id);
+    if(error)throw error;
+    const idx=docs.findIndex(d=>d.id===id);if(idx>=0)docs[idx].status=map[action];
+    renderDocs();renderDashboard();
+    if(currentPage==='detail')showDocDetail(id);
+    notify(`✓ تم ${lbls[action]} المستند ${id}`);
+  }catch(e){notify('⚠ خطأ: '+e.message,'#ef4444');}
+}
+
+function showDocDetail(id){
+  const doc=docs.find(d=>d.id===id);if(!doc)return;
+  detailStack.push(currentPage);
+  const stm=statements.find(s=>s.id===doc.statement_id);
+  const curIdx=TL.indexOf(doc.status);
+  const timeline=TL.map((step,i)=>{
+    const s=STATUS[step],done=i<=curIdx,active=i===curIdx;
+    return`<div style="display:flex;align-items:center"><div class="tl-step">
+      <div class="tl-circle" style="background:${done?s.c:'rgba(255,255,255,.05)'};border:2px solid ${done?s.c:'rgba(255,255,255,.1)'};${active?`box-shadow:0 0 10px ${s.c}88`:''};color:${done?'#fff':'#475569'}">${done&&i<curIdx?'✓':i+1}</div>
+      <span class="tl-label" style="color:${active?s.c:done?'#94a3b8':'#475569'};font-weight:${active?700:400}">${s.l}</span>
+    </div>${i<TL.length-1?`<div class="tl-line" style="background:${i<curIdx?'#3b82f6':'rgba(255,255,255,.07)'}"></div>`:''}</div>`;
+  }).join('');
+  let actionBtns='';
+  if(doc.status==='draft')actionBtns+=`<button class="btn btn-warn" onclick="docAction('${doc.id}','submit')">↑ إرسال للاعتماد</button>`;
+  if(doc.status==='pending_approval'&&canDo('can_approve')){actionBtns+=`<button class="btn btn-success" onclick="docAction('${doc.id}','approve')">✓ اعتماد</button><button class="btn btn-danger" onclick="docAction('${doc.id}','reject')">✕ رفض</button>`;}
+  if(doc.status==='approved'&&canDo('can_disburse'))actionBtns+=`<button class="btn btn-blue" onclick="askPin('${doc.id}','disburse')">💵 تأكيد الصرف</button>`;
+  if(doc.status==='disbursed'&&canDo('can_settle'))actionBtns+=`<button class="btn btn-purple" onclick="docAction('${doc.id}','settle')">✓ تسوية</button>`;
+  if(doc.status==='rejected')actionBtns+=`<button class="btn btn-ghost" onclick="docAction('${doc.id}','reopen')">↩ إعادة للمسودة</button>`;
+  document.getElementById('detailContent').innerHTML=`
+    <div class="detail-wrap">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px">
+        <div><div style="color:#60a5fa;font-size:12px;font-weight:700;margin-bottom:5px">${doc.id}</div>
+          <h2 style="color:#e2e8f0;font-size:20px;font-weight:800;margin-bottom:8px">${doc.title}</h2>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;color:#94a3b8;font-size:12px"><span>${DOC_TYPES[doc.type]||doc.type}</span><span>${doc.requester}</span><span>📅 ${doc.date}</span></div></div>
+        <div style="text-align:center"><div style="color:#f0abfc;font-size:28px;font-weight:900">${fmt(doc.amount)} ج</div><div style="margin-top:8px">${badge(doc.status)}</div></div>
+      </div>
+      ${stm?`<div style="margin-top:14px;padding:10px 16px;background:rgba(99,133,255,.08);border-radius:10px;border:1px solid rgba(99,133,255,.2)"><span style="color:#64748b;font-size:12px">رقم الكشف: </span><span class="serial-badge">${stm.serial}</span></div>`:''}
+      <div style="margin-top:18px;padding:16px 20px;background:rgba(255,255,255,.02);border-radius:10px;border:1px solid rgba(255,255,255,.06)">
+        <div style="color:#94a3b8;font-size:12px;margin-bottom:10px">مسار الدورة المستندية</div>
+        <div class="timeline">${timeline}</div>
+      </div>
+      ${doc.notes?`<div style="margin-top:12px;padding:12px 16px;background:rgba(59,130,246,.08);border-radius:10px;border:1px solid rgba(59,130,246,.2)"><div style="color:#60a5fa;font-size:11px;margin-bottom:3px">ملاحظات</div><div style="color:#94a3b8;font-size:13px">${doc.notes}</div></div>`:''}
+      <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">${actionBtns}</div>
+    </div>`;
+  showPage('detail');
+}
+
+// ===== PIN =====
+function askPin(id,action){pinCallback={id,action};document.getElementById('pinInput').value='';document.getElementById('pinErr').style.display='none';document.getElementById('pinModal').style.display='flex';setTimeout(()=>document.getElementById('pinInput').focus(),100);}
+function closePinModal(){document.getElementById('pinModal').style.display='none';pinCallback=null;}
+async function confirmPin(){
+  const pin=document.getElementById('pinInput').value;
+  // Check pin against current user's password
+  if(pin!==currentUser.password){document.getElementById('pinErr').style.display='block';return;}
+  closePinModal();
+  if(pinCallback)await docAction(pinCallback.id,pinCallback.action);
+}
+
+// ===== DOC MODAL =====
+function openDocModal(){
+  if(!canDo('can_create')){notify('⚠ ليس لديك صلاحية إنشاء مستندات','#ef4444');return;}
+  const sel=document.getElementById('d_statement');
+  sel.innerHTML='<option value="">-- بدون كشف --</option>';
+  statements.filter(s=>s.status==='approved').forEach(s=>{sel.innerHTML+=`<option value="${s.id}">${s.serial} - ${s.employee_name}</option>`;});
+  document.getElementById('d_date').value=today();
+  document.getElementById('docModal').style.display='flex';
+}
+function closeDocModal(){document.getElementById('docModal').style.display='none';['d_title','d_amount','d_notes'].forEach(i=>document.getElementById(i).value='');}
+async function saveDoc(){
+  const type=document.getElementById('d_type').value,title=document.getElementById('d_title').value.trim();
+  const amount=parseFloat(document.getElementById('d_amount').value),date=document.getElementById('d_date').value;
+  const notes=document.getElementById('d_notes').value.trim(),stmId=document.getElementById('d_statement').value||null;
+  if(!title||!amount||!date){notify('⚠ تعبئة الحقول المطلوبة','#ef4444');return;}
+  const btn=document.getElementById('docSaveBtn');btn.disabled=true;btn.textContent='جارٍ الحفظ...';
+  const newDoc={id:nextDocId(),type,title,amount,requester:currentUser.name,requester_id:currentUser.id,date,status:'draft',statement_id:stmId,notes,attachments:0};
+  try{
+    const{error}=await db.from('documents').insert([newDoc]);if(error)throw error;
+    docs.unshift(newDoc);closeDocModal();renderDocs();renderDashboard();notify(`✓ تم إنشاء ${newDoc.id}`);
+  }catch(e){notify('⚠ خطأ: '+e.message,'#ef4444');}
+  btn.disabled=false;btn.textContent='💾 حفظ كمسودة';
+}
+
+// ===== STATEMENTS =====
+function renderStm(){
+  const body=document.getElementById('stmBody');
+  if(!statements.length){body.innerHTML='<div class="empty">لا توجد كشوفات</div>';return;}
+  const stMap={draft:{l:'مسودة',c:'#94a3b8'},pending:{l:'انتظار',c:'#f59e0b'},approved:{l:'معتمد',c:'#10b981'},rejected:{l:'مرفوض',c:'#ef4444'}};
+  body.innerHTML=statements.map(s=>{
+    const st=stMap[s.status]||{l:s.status,c:'#94a3b8'};
+    let btns='';
+    if(s.status==='draft'&&canDo('can_approve'))btns+=`<button class="btn btn-sm btn-success" onclick="stmAction('${s.id}','approve')">✓</button>`;
+    return`<div class="table-row" style="grid-template-columns:130px 1fr 120px 100px 110px 100px">
+      <span class="serial-badge" style="font-size:11px">${s.serial}</span>
+      <div><div style="color:#e2e8f0;font-size:13px;font-weight:600">${s.purpose}</div><div style="color:#475569;font-size:11px;margin-top:1px">${s.created_by||''}</div></div>
+      <span style="color:#94a3b8;font-size:12px">${s.employee_name}</span>
+      <span style="color:#f0abfc;font-weight:700;font-size:13px">${fmt(s.amount)} ج</span>
+      <span class="badge" style="background:${st.c}22;color:${st.c};border:1px solid ${st.c}44">${st.l}</span>
+      <div>${btns}</div>
+    </div>`;
+  }).join('');
+}
+async function stmAction(id,action){
+  try{
+    const{error}=await db.from('statements').update({status:action==='approve'?'approved':'rejected'}).eq('id',id);
+    if(error)throw error;
+    const idx=statements.findIndex(s=>s.id===id);if(idx>=0)statements[idx].status=action==='approve'?'approved':'rejected';
+    renderStm();notify(`✓ تم ${action==='approve'?'اعتماد':'رفض'} الكشف`);
+  }catch(e){notify('⚠ خطأ: '+e.message,'#ef4444');}
+}
+function openStmModal(){
+  const sel=document.getElementById('s_employee');
+  sel.innerHTML=users.map(u=>`<option value="${u.id}" data-name="${u.name}">${u.name}</option>`).join('');
+  document.getElementById('nextSerialPreview').textContent=nextSerial();
+  document.getElementById('stmModal').style.display='flex';
+}
+function closeStmModal(){document.getElementById('stmModal').style.display='none';['s_purpose','s_amount','s_notes'].forEach(i=>document.getElementById(i).value='');}
+async function saveStm(){
+  const empSel=document.getElementById('s_employee'),empId=empSel.value,empName=empSel.options[empSel.selectedIndex]?.dataset.name||'';
+  const purpose=document.getElementById('s_purpose').value.trim(),amount=parseFloat(document.getElementById('s_amount').value),notes=document.getElementById('s_notes').value.trim();
+  if(!empId||!purpose||!amount){notify('⚠ تعبئة الحقول المطلوبة','#ef4444');return;}
+  const btn=document.getElementById('stmSaveBtn');btn.disabled=true;btn.textContent='جارٍ الحفظ...';
+  const serial=nextSerial();
+  const newStm={id:nextStmId(),serial,employee_id:empId,employee_name:empName,amount,purpose,status:'draft',pin_verified:false,notes,created_by:currentUser.name};
+  try{
+    const{error}=await db.from('statements').insert([newStm]);if(error)throw error;
+    statements.unshift(newStm);
+    await db.from('advances').insert([{employee_id:empId,employee_name:empName,total_amount:amount,spent_amount:0,status:'open'}]);
+    closeStmModal();renderStm();renderDashboard();notify(`✓ تم إنشاء الكشف ${serial}`);
+  }catch(e){notify('⚠ خطأ: '+e.message,'#ef4444');}
+  btn.disabled=false;btn.textContent='💾 حفظ';
+}
+
+// ===== ADVANCES =====
+function renderAdv(){
+  let filtered=advances;
+  if(!canDo('can_approve')&&!canDo('can_disburse'))filtered=filtered.filter(a=>a.employee_name===currentUser.name);
+  const body=document.getElementById('advBody');
+  if(!filtered.length){body.innerHTML='<div class="empty">لا توجد عهد</div>';return;}
+  body.innerHTML=filtered.map(a=>{
+    const pct=a.total_amount>0?Math.min(100,Math.round(a.spent_amount/a.total_amount*100)):0;
+    const rem=a.total_amount-a.spent_amount,color=pct>90?'#ef4444':pct>60?'#f59e0b':'#10b981';
+    const stc=a.status==='open'?'#10b981':'#8b5cf6';
+    return`<div class="adv-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px">
+        <div><div style="color:#e2e8f0;font-size:15px;font-weight:700">${a.employee_name}</div>
+          <div style="margin-top:4px"><span class="badge" style="background:${stc}22;color:${stc};border:1px solid ${stc}44">${a.status==='open'?'مفتوحة':'مسوّاة'}</span></div></div>
+        <div style="text-align:left"><div style="color:#f0abfc;font-size:20px;font-weight:800">${fmt(a.total_amount)} ج</div></div>
+      </div>
+      <div style="display:flex;gap:14px;margin-top:14px;flex-wrap:wrap">
+        <div style="background:rgba(255,255,255,.03);border-radius:8px;padding:10px 16px;flex:1;min-width:110px"><div style="color:#64748b;font-size:11px">المُنفق</div><div style="color:#ef4444;font-size:16px;font-weight:700">${fmt(a.spent_amount)} ج</div></div>
+        <div style="background:rgba(255,255,255,.03);border-radius:8px;padding:10px 16px;flex:1;min-width:110px"><div style="color:#64748b;font-size:11px">المتبقي</div><div style="color:#10b981;font-size:16px;font-weight:700">${fmt(rem)} ج</div></div>
+        <div style="background:rgba(255,255,255,.03);border-radius:8px;padding:10px 16px;flex:1;min-width:110px"><div style="color:#64748b;font-size:11px">نسبة الإنفاق</div><div style="color:${color};font-size:16px;font-weight:700">${pct}%</div></div>
+      </div>
+      <div class="progress-bar" style="margin-top:12px"><div class="progress-fill" style="width:${pct}%;background:${color}"></div></div>
+      ${a.status==='open'&&canDo('can_settle')?`<div style="margin-top:12px"><button class="btn btn-sm btn-purple" onclick="settleAdv('${a.id}')">✓ تسوية العهدة</button></div>`:''}
+    </div>`;
+  }).join('');
+}
+async function settleAdv(id){
+  try{const{error}=await db.from('advances').update({status:'settled'}).eq('id',id);if(error)throw error;const idx=advances.findIndex(a=>a.id===id);if(idx>=0)advances[idx].status='settled';renderAdv();renderDashboard();notify('✓ تم تسوية العهدة');}
+  catch(e){notify('⚠ خطأ: '+e.message,'#ef4444');}
+}
+
+// ===== USERS =====
+function renderUsers(){
+  if(!canDo('can_manage_users'))return;
+  const body=document.getElementById('usersBody');
+  if(!users.length){body.innerHTML='<div class="empty">لا يوجد مستخدمون</div>';return;}
+  body.innerHTML=users.map(u=>{
+    const r=ROLES[u.role]||{l:u.role,c:'#94a3b8'};
+    const perms=[u.can_create&&'إنشاء',u.can_approve&&'اعتماد',u.can_disburse&&'صرف',u.can_settle&&'تسوية',u.can_manage_users&&'إدارة'].filter(Boolean);
+    return`<div class="table-row" style="grid-template-columns:1fr 120px 120px 120px">
+      <div><div style="color:#e2e8f0;font-size:13px;font-weight:600">${u.name}</div><div style="color:#475569;font-size:11px;margin-top:1px">@${u.username||u.email}</div></div>
+      <span class="badge" style="background:${r.c}22;color:${r.c};border:1px solid ${r.c}44">${r.l}</span>
+      <div style="display:flex;gap:4px;flex-wrap:wrap">${perms.map(p=>`<span style="background:rgba(99,133,255,.1);color:#93c5fd;border-radius:4px;padding:2px 6px;font-size:10px">${p}</span>`).join('')}</div>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-sm btn-ghost" onclick="openEditUser('${u.id}')">✏️</button>
+        ${u.id!==currentUser.id?`<button class="btn btn-sm btn-danger" onclick="deleteUser('${u.id}','${u.name}')">🗑</button>`:'<span style="color:#475569;font-size:11px">أنت</span>'}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setRoleDefaults(){
+  const role=document.getElementById('u_role').value;
+  document.getElementById('p_create').checked=true;
+  document.getElementById('p_approve').checked=role==='accountant'||role==='manager';
+  document.getElementById('p_disburse').checked=role==='accountant'||role==='manager';
+  document.getElementById('p_settle').checked=role==='accountant'||role==='manager';
+  document.getElementById('p_users').checked=role==='manager';
+  document.getElementById('p_statements').checked=role==='accountant'||role==='manager';
+}
+
+function openUserModal(){
+  document.getElementById('userModalTitle').textContent='👤 مستخدم جديد';
+  document.getElementById('u_edit_id').value='';
+  ['u_name','u_username','u_pass'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('u_role').value='employee';
+  setRoleDefaults();
+  document.getElementById('userModal').style.display='flex';
+}
+
+function openEditUser(id){
+  const u=users.find(x=>x.id===id);if(!u)return;
+  document.getElementById('userModalTitle').textContent='✏️ تعديل مستخدم';
+  document.getElementById('u_edit_id').value=id;
+  document.getElementById('u_name').value=u.name;
+  document.getElementById('u_username').value=u.username||'';
+  document.getElementById('u_pass').value='';
+  document.getElementById('u_role').value=u.role;
+  document.getElementById('p_create').checked=!!u.can_create;
+  document.getElementById('p_approve').checked=!!u.can_approve;
+  document.getElementById('p_disburse').checked=!!u.can_disburse;
+  document.getElementById('p_settle').checked=!!u.can_settle;
+  document.getElementById('p_users').checked=!!u.can_manage_users;
+  document.getElementById('p_statements').checked=!!u.can_statements;
+  document.getElementById('userModal').style.display='flex';
+}
+
+function closeUserModal(){document.getElementById('userModal').style.display='none';}
+
+async function saveUser(){
+  const editId=document.getElementById('u_edit_id').value;
+  const name=document.getElementById('u_name').value.trim(),username=document.getElementById('u_username').value.trim();
+  const pass=document.getElementById('u_pass').value.trim(),role=document.getElementById('u_role').value;
+  if(!name||!username){notify('⚠ الاسم واسم المستخدم مطلوبان','#ef4444');return;}
+  if(!editId&&!pass){notify('⚠ الرقم السري مطلوب','#ef4444');return;}
+  const perms={can_create:document.getElementById('p_create').checked,can_approve:document.getElementById('p_approve').checked,can_disburse:document.getElementById('p_disburse').checked,can_settle:document.getElementById('p_settle').checked,can_manage_users:document.getElementById('p_users').checked,can_statements:document.getElementById('p_statements').checked};
+  const btn=document.getElementById('userSaveBtn');btn.disabled=true;btn.textContent='جارٍ الحفظ...';
+  try{
+    if(editId){
+      const upd={name,username,role,...perms};if(pass)upd.password=pass;
+      const{error}=await db.from('users').update(upd).eq('id',editId);if(error)throw error;
+      const idx=users.findIndex(u=>u.id===editId);if(idx>=0)users[idx]={...users[idx],...upd};
+      if(currentUser.id===editId){currentUser={...currentUser,...upd};localStorage.setItem('sandoq_user',JSON.stringify(currentUser));document.getElementById('userNameBadge').textContent=currentUser.name;}
+      notify(`✓ تم تحديث ${name}`);
+    }else{
+      const{data,error}=await db.from('users').insert([{name,username,password:pass,role,...perms}]).select().single();
+      if(error)throw error;users.push(data);users.sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+      notify(`✓ تم إضافة ${name}`);
+    }
+    closeUserModal();renderUsers();
+  }catch(e){notify('⚠ خطأ: '+(e.message.includes('unique')?'اسم المستخدم مستخدم بالفعل':e.message),'#ef4444');}
+  btn.disabled=false;btn.textContent='💾 حفظ';
+}
+
+async function deleteUser(id,name){
+  if(!confirm(`هل تريد حذف "${name}"؟`))return;
+  try{const{error}=await db.from('users').delete().eq('id',id);if(error)throw error;users=users.filter(u=>u.id!==id);renderUsers();notify(`✓ تم حذف ${name}`);}
+  catch(e){notify('⚠ خطأ: '+e.message,'#ef4444');}
+}
+
+// ===== PROFILE =====
+function renderProfile(){
+  document.getElementById('p_name').value=currentUser.name||'';
+  document.getElementById('p_username').value=currentUser.username||'';
+  document.getElementById('p_oldpass').value='';
+  document.getElementById('p_newpass').value='';
+  document.getElementById('profileMsg').style.display='none';
+}
+
+async function saveProfile(){
+  const name=document.getElementById('p_name').value.trim(),username=document.getElementById('p_username').value.trim();
+  const oldpass=document.getElementById('p_oldpass').value.trim(),newpass=document.getElementById('p_newpass').value.trim();
+  const msg=document.getElementById('profileMsg');
+  if(!name||!username){showProfileMsg('الاسم واسم المستخدم مطلوبان','#ef4444');return;}
+  if(oldpass||newpass){
+    if(oldpass!==currentUser.password){showProfileMsg('الرقم السري الحالي غير صحيح','#ef4444');return;}
+    if(newpass.length<4){showProfileMsg('الرقم السري الجديد قصير جداً (4 أحرف على الأقل)','#ef4444');return;}
+  }
+  const upd={name,username};if(newpass)upd.password=newpass;
+  try{
+    const{error}=await db.from('users').update(upd).eq('id',currentUser.id);if(error)throw error;
+    currentUser={...currentUser,...upd};localStorage.setItem('sandoq_user',JSON.stringify(currentUser));
+    document.getElementById('userNameBadge').textContent=currentUser.name;
+    showProfileMsg('✓ تم حفظ التغييرات بنجاح','#10b981');
+    document.getElementById('p_oldpass').value='';document.getElementById('p_newpass').value='';
+  }catch(e){showProfileMsg('⚠ خطأ: '+(e.message.includes('unique')?'اسم المستخدم مستخدم بالفعل':e.message),'#ef4444');}
+}
+function showProfileMsg(msg,color){const el=document.getElementById('profileMsg');el.textContent=msg;el.style.color=color;el.style.background=color+'11';el.style.border='1px solid '+color+'33';el.style.display='block';}
+
+// ===== INIT =====
+const saved=localStorage.getItem('sandoq_user');
+if(saved){try{currentUser=JSON.parse(saved);startApp();}catch(e){localStorage.removeItem('sandoq_user');}}
+</script>
+</body>
+</html>
